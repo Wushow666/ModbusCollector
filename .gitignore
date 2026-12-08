@@ -1,0 +1,15 @@
+# Visual Studio 临时文件与构建产物
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# 运行时生成的数据库与本地配置（含本机 IP/端口，不入库）
+data/
+config.json
+*.db
+*.db-shm
+*.db-wal
