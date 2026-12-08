@@ -43,7 +43,7 @@ Modbus采集存储工具/
 * 依赖 NuGet：`System.Data.SQLite.Core`、`OpenCvSharp4`（含对应运行时包）；`System.Web.Extensions` 为 .NET Framework 自带程序集。
 * 数据库文件默认生成在程序目录 `data\ModbusData.db`；配置文件为程序目录 `config.json`。二者均为运行时生成，不纳入版本库。
 
-## 四、自测步骤
+## 四、测试步骤
 
 ### 串口 RTU（VSPD + Modbus Slave）
 
