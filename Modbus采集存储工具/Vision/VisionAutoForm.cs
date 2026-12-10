@@ -594,8 +594,8 @@ namespace ModbusCollector.Vision
             }
             catch { }
 
-            // 可选：把 OK/NG 写回 PLC
-            if (_writeEnabled && _channel != null && _channel.IsOpen)
+            // 可选：把 OK/NG 写回 PLC。读图/算法异常不是产品 NG，不写回，避免误触发设备动作
+            if (_writeEnabled && !rec.IsError && _channel != null && _channel.IsOpen)
             {
                 try
                 {
@@ -626,7 +626,7 @@ namespace ModbusCollector.Vision
                 r.DetectTime,
                 r.ImageName,
                 r.TargetCount,
-                r.IsOk == 1 ? "OK" : "NG",
+                GetResultText(r),
                 r.Message);
 
             // 标注图路径不单独占列，存到行 Tag，双击行时打开
@@ -635,6 +635,19 @@ namespace ModbusCollector.Vision
 
             while (dgv.Rows.Count > 2000) dgv.Rows.RemoveAt(0);
             lblStatus.Text = "已处理 " + dgv.Rows.Count + " 条";
+        }
+
+        /// <summary>
+        /// 实时记录用 IsError 标记异常；历史记录没有该字段，用异常文案兜底识别，
+        /// 避免把读图/算法失败显示成产品 NG。
+        /// </summary>
+        private static string GetResultText(VisionRecord r)
+        {
+            bool isError = r.IsError ||
+                (!string.IsNullOrEmpty(r.Message) &&
+                 (r.Message.Contains("失败") || r.Message.Contains("异常")));
+            if (isError) return "异常";
+            return r.IsOk == 1 ? "OK" : "NG";
         }
 
         private void BtnHistory_Click(object sender, EventArgs e)

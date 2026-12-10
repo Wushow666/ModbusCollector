@@ -14,7 +14,44 @@ C# WinForms 上位机工具：后台线程按固定周期轮询 Modbus 设备，
 8. **自动视觉检测与结果入库**：`VisionService` 后台轮询图片目录（无工业相机时用文件夹模拟连续拍照），支持“连通域计数 / 模板匹配”两种模式，按目标数量上下限判定 OK/NG，保存标注图，结果写入独立的 `VisionRecord` 表，支持历史查询与双击回看标注图。
 9. **视觉结果写回 PLC（可选）**：自动检测完成后，可通过 `IModbusChannel` 的 0x06 写单寄存器请求，把 OK/NG 数值写入指定保持寄存器；RTU 与 TCP 均支持，写回参数随 JSON 持久化。
 
-## 二、目录结构
+## 二、系统架构
+
+```
+┌────────────────┐   Modbus RTU / TCP（03 读、06 写）   ┌──────────────────────────┐
+│ PLC / 从站 /    │ ◄──────────────────────────────────► │        WinForms 上位机      │
+│ Modbus Slave   │                                      │  ├─ Collector 采集线程      │
+└────────────────┘                                      │  └─ VisionService 视觉线程  │
+                                                        │        │                    │
+┌────────────────┐  文件夹轮询（模拟相机连续取图）  ┌───────▼─────────┐           │
+│ 图片目录 / 模板 │ ───────────────────────────► │ ImageProcessor   │           │
+└────────────────┘                              │ 计数/模板匹配/ROI │           │
+                                                └───────┬─────────┘           │
+                                                        │ 采集值/判定结果          │
+                            ┌──────────────────────────▼───────────────────────┐ │
+                            │ SQLite：DataRecord（采集）/ VisionRecord（视觉）  │ │
+                            └──────────────────────────────────────────────────┘ │
+```
+
+两条后台线程（采集、视觉）互不阻塞，结果经事件 + `BeginInvoke` 回 UI；视觉 OK/NG 可经 0x06 写回 PLC。读图或算法异常记为“异常”，**不**当作产品 NG 写回，避免误触发设备动作。
+
+## 三、演示与截图（建议补充）
+
+> 下面的截图位用于在简历/GitHub 展示真实运行效果。把截图放到 `docs/screenshots/` 后，取消对应图片行的注释即可；没有截图前保留文字步骤，不要放合成的假图。
+
+1. 主界面：TCP/RTU 连接、周期采集、实时表格与日志。
+   <!-- ![主界面](docs/screenshots/01-main.png) -->
+2. 组合查询与 CSV 导出结果（Excel 打开中文正常）。
+   <!-- ![查询导出](docs/screenshots/02-query-csv.png) -->
+3. 自动视觉检测：连通域计数 / 模板匹配两种模式、ROI 与阈值设置、标注图。
+   <!-- ![视觉检测](docs/screenshots/03-vision.png) -->
+4. 历史记录与双击回看标注图。
+   <!-- ![历史记录](docs/screenshots/04-history.png) -->
+5. Modbus Slave 监视到 0x06 写回的 OK/NG 寄存器值。
+   <!-- ![PLC写回](docs/screenshots/05-writeback.png) -->
+
+建议录一段 30~60 秒操作 GIF（开始采集 → 放入图片 → 表格出现 OK/NG → Slave 寄存器变化），放到 README 顶部，比静态截图更有说服力。
+
+## 四、目录结构
 
 ```
 Modbus采集存储工具/
@@ -45,14 +82,14 @@ Modbus采集存储工具/
    └─ requirements.txt              Python 依赖（opencv-python、numpy）
 ```
 
-## 三、编译与运行
+## 五、编译与运行
 
 * **VS2022**：双击 `Modbus采集存储工具.sln`，F5 运行。
 * **命令行**：在工程目录执行 `dotnet build`。
 * 依赖 NuGet：`System.Data.SQLite.Core`、`OpenCvSharp4`（含对应运行时包）；`System.Web.Extensions` 为 .NET Framework 自带程序集。
 * 数据库文件默认生成在程序目录 `data\ModbusData.db`；配置文件为程序目录 `config.json`。二者均为运行时生成，不纳入版本库。
 
-## 四、测试步骤
+## 六、测试步骤
 
 ### 串口 RTU（VSPD + Modbus Slave）
 

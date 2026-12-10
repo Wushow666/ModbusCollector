@@ -24,5 +24,11 @@ namespace ModbusCollector.Models
 
         /// <summary>检测说明/异常信息。</summary>
         public string Message { get; set; }
+
+        /// <summary>
+        /// 是否为处理异常（读图失败、算法抛错等）。仅用于界面显示与写回判断，
+        /// 不入库；异常不等于产品 NG，不应触发 PLC 写回。
+        /// </summary>
+        public bool IsError { get; set; }
     }
 }

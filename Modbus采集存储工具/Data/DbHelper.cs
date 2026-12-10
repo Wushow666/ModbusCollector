@@ -9,7 +9,6 @@ namespace ModbusCollector.Data
     public class DbHelper : IDisposable
     {
         private readonly string _dbPath;
-        private SQLiteConnection _conn;
 
         public DbHelper(string dbPath)
         {
@@ -19,19 +18,22 @@ namespace ModbusCollector.Data
             EnsureTable();
         }
 
-        private SQLiteConnection OpenConnection()
+        /// <summary>
+        /// 每次数据库操作都新建并关闭连接（短连接）。
+        /// 采集线程写库与 UI 线程查询可能并发，SQLiteConnection 不是线程安全的，
+        /// 不能共用同一个长连接；Busy Timeout 让多连接写冲突时等待而不是立刻报 locked。
+        /// </summary>
+        private SQLiteConnection CreateConnection()
         {
-            if (_conn == null)
-            {
-                _conn = new SQLiteConnection("Data Source=" + _dbPath + ";Version=3;");
-                _conn.Open();
-            }
-            return _conn;
+            var conn = new SQLiteConnection(
+                "Data Source=" + _dbPath + ";Version=3;Busy Timeout=5000;");
+            conn.Open();
+            return conn;
         }
 
         private void EnsureTable()
         {
-            SQLiteConnection conn = OpenConnection();
+            using (SQLiteConnection conn = CreateConnection())
             using (SQLiteCommand cmd = conn.CreateCommand())
             {
                 cmd.CommandText = @"CREATE TABLE IF NOT EXISTS DataRecord (
@@ -59,7 +61,7 @@ namespace ModbusCollector.Data
 
         public void InsertVision(VisionRecord r)
         {
-            SQLiteConnection conn = OpenConnection();
+            using (SQLiteConnection conn = CreateConnection())
             using (SQLiteCommand cmd = conn.CreateCommand())
             {
                 cmd.CommandText = @"INSERT INTO VisionRecord
@@ -78,7 +80,7 @@ namespace ModbusCollector.Data
         public List<VisionRecord> QueryVision(string startTime, string endTime, int? isOk)
         {
             var list = new List<VisionRecord>();
-            SQLiteConnection conn = OpenConnection();
+            using (SQLiteConnection conn = CreateConnection())
             using (SQLiteCommand cmd = conn.CreateCommand())
             {
                 string sql = "SELECT Id, DetectTime, ImageName, TargetCount, IsOk, ImagePath, Message " +
@@ -124,7 +126,7 @@ namespace ModbusCollector.Data
 
         public void InsertBatch(IEnumerable<CollectRecord> records)
         {
-            SQLiteConnection conn = OpenConnection();
+            using (SQLiteConnection conn = CreateConnection())
             using (SQLiteTransaction tx = conn.BeginTransaction())
             {
                 foreach (CollectRecord r in records)
@@ -150,7 +152,7 @@ namespace ModbusCollector.Data
         public List<CollectRecord> Query(string startTime, string endTime, int? slave, int? reg, int? status)
         {
             var list = new List<CollectRecord>();
-            SQLiteConnection conn = OpenConnection();
+            using (SQLiteConnection conn = CreateConnection())
             using (SQLiteCommand cmd = conn.CreateCommand())
             {
                 string sql = "SELECT Id, CollectTime, SlaveAddr, RegAddr, RegValue, Status FROM DataRecord WHERE 1=1";
@@ -204,12 +206,7 @@ namespace ModbusCollector.Data
 
         public void Dispose()
         {
-            if (_conn != null)
-            {
-                _conn.Close();
-                _conn.Dispose();
-                _conn = null;
-            }
+            // 改为短连接后没有需要长期持有的连接，保留方法以兼容调用方
         }
     }
 }

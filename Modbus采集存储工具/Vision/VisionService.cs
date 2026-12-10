@@ -232,6 +232,7 @@ namespace ModbusCollector.Vision
                     ImageName = "",
                     TargetCount = 0,
                     IsOk = 0,
+                    IsError = true,
                     ImagePath = "",
                     Message = message
                 },
