@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -16,7 +16,7 @@ namespace ModbusCollector.Vision
     /// 支持连通域计数 / 模板匹配两种检测方式，做 OK/NG 判定、结果入库，
     /// 并可选通过 0x06 写回 PLC。
     /// </summary>
-    public class VisionAutoForm : Form
+    public partial class VisionAutoForm : Form
     {
         private readonly string _dbPath;
         private DbHelper _db;
@@ -72,210 +72,25 @@ namespace ModbusCollector.Vision
         public VisionAutoForm(string dbPath)
         {
             _dbPath = dbPath;
-            InitializeUi();
+            InitializeComponent();
+            WireEvents();
             LoadSettings();
         }
 
-        private void InitializeUi()
+        private void WireEvents()
         {
-            Text = "自动视觉检测（文件夹模拟相机）";
-            StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(1000, 760);
-            MinimumSize = new Size(900, 640);
-            Font = new Font("微软雅黑", 9F);
-
-            var pnlTop = new Panel { Dock = DockStyle.Top, Height = 240, Padding = new Padding(10, 8, 10, 4) };
-
-            // ---------- 左：图像参数 ----------
-            var gbImage = new GroupBox
-            {
-                Text = "图像轮询（模拟相机）",
-                Location = new Point(10, 8),
-                Size = new Size(470, 224)
-            };
-
-            AddLabel(gbImage, "图片目录", 14, 24);
-            txtFolder = new TextBox { Location = new Point(78, 21), Size = new Size(250, 23) };
-            var btnBrowse = new Button { Text = "浏览...", Location = new Point(334, 20), Size = new Size(58, 25) };
             btnBrowse.Click += (s, e) => BrowseFolder(txtFolder);
-
-            AddLabel(gbImage, "结果目录", 14, 52);
-            txtOut = new TextBox { Location = new Point(78, 49), Size = new Size(250, 23) };
-            var btnOutBrowse = new Button { Text = "浏览...", Location = new Point(334, 48), Size = new Size(58, 25) };
             btnOutBrowse.Click += (s, e) => BrowseFolder(txtOut);
-
-            AddLabel(gbImage, "阈值", 14, 82);
-            numThreshold = NewNum(52, 79, 50, 0, 255, 128);
-            AddLabel(gbImage, "最少", 112, 82);
-            numMin = NewNum(146, 79, 45, 0, 9999, 1);
-            AddLabel(gbImage, "最多", 200, 82);
-            numMax = NewNum(234, 79, 45, 0, 9999, 1);
-            AddLabel(gbImage, "间隔ms", 288, 82);
-            numInterval = NewNum(336, 79, 60, 200, 60000, 2000);
-
-            AddLabel(gbImage, "方式", 14, 111);
-            cbMode = new ComboBox
-            {
-                Location = new Point(48, 108),
-                Size = new Size(110, 23),
-                DropDownStyle = ComboBoxStyle.DropDownList
-            };
-            cbMode.Items.AddRange(new object[] { "连通域计数", "模板匹配" });
-            cbMode.SelectedIndex = 0;
             cbMode.SelectedIndexChanged += (s, e) => UpdateModeUi();
-
-            AddLabel(gbImage, "匹配度", 170, 111);
-            numMatch = NewDecimal(218, 108, 55, 0.1m, 1m, 0.6m);
-
-            AddLabel(gbImage, "模板图", 14, 141);
-            txtTemplate = new TextBox { Location = new Point(78, 138), Size = new Size(250, 23) };
-            btnTplBrowse = new Button { Text = "浏览...", Location = new Point(334, 137), Size = new Size(58, 25) };
             btnTplBrowse.Click += (s, e) => BrowseTemplate();
-
-            AddLabel(gbImage, "ROI", 14, 169);
-            AddLabel(gbImage, "X", 64, 169);
-            numRoiX = NewNum(76, 166, 40, 0, 9999, 0);
-            AddLabel(gbImage, "Y", 120, 169);
-            numRoiY = NewNum(132, 166, 40, 0, 9999, 0);
-            AddLabel(gbImage, "W", 176, 169);
-            numRoiW = NewNum(188, 166, 40, 0, 9999, 0);
-            AddLabel(gbImage, "H", 232, 169);
-            numRoiH = NewNum(244, 166, 40, 0, 9999, 0);
-            var lblRoiHint = new Label { Text = "宽高0=整图", Location = new Point(292, 169), Size = new Size(120, 17) };
-
-            btnStart = new Button { Text = "开始检测", Location = new Point(78, 194), Size = new Size(90, 25) };
             btnStart.Click += BtnStart_Click;
-            btnStop = new Button { Text = "停止", Location = new Point(176, 194), Size = new Size(90, 25), Enabled = false };
             btnStop.Click += BtnStop_Click;
-            var lblHint = new Label { Text = "新图片自动处理", Location = new Point(276, 198), Size = new Size(180, 17) };
-
-            gbImage.Controls.AddRange(new Control[]
-            {
-                txtFolder, btnBrowse, txtOut, btnOutBrowse,
-                numThreshold, numMin, numMax, numInterval,
-                cbMode, numMatch,
-                txtTemplate, btnTplBrowse,
-                numRoiX, numRoiY, numRoiW, numRoiH, lblRoiHint,
-                btnStart, btnStop, lblHint
-            });
-
-            // ---------- 右：PLC 写回 ----------
-            var gbPlc = new GroupBox
-            {
-                Text = "结果写回 PLC（可选，功能码 0x06）",
-                Location = new Point(492, 8),
-                Size = new Size(488, 224)
-            };
-
-            AddLabel(gbPlc, "方式", 14, 24);
-            cbTrans = new ComboBox { Location = new Point(52, 21), Size = new Size(80, 23), DropDownStyle = ComboBoxStyle.DropDownList };
-            cbTrans.Items.AddRange(new object[] { "TCP 网络", "串口 RTU" });
-            cbTrans.SelectedIndex = 0;
             cbTrans.SelectedIndexChanged += (s, e) => UpdateTransportUi();
-
-            AddLabel(gbPlc, "IP", 140, 24);
-            txtIp = new TextBox { Location = new Point(166, 21), Size = new Size(105, 23), Text = "127.0.0.1" };
-            AddLabel(gbPlc, "端口", 278, 24);
-            numTcpPort = NewNum(312, 21, 55, 1, 65535, 502);
-
-            AddLabel(gbPlc, "串口", 14, 52);
-            cbPort = new ComboBox { Location = new Point(52, 49), Size = new Size(88, 23), DropDownStyle = ComboBoxStyle.DropDownList };
-            AddLabel(gbPlc, "波特率", 148, 52);
-            cbBaud = new ComboBox { Location = new Point(188, 49), Size = new Size(70, 23), DropDownStyle = ComboBoxStyle.DropDownList };
-            cbBaud.Items.AddRange(new object[] { "9600", "19200", "38400", "57600", "115200" });
-            cbBaud.SelectedItem = "9600";
-            btnRefresh = new Button { Text = "刷新", Location = new Point(266, 48), Size = new Size(50, 25) };
             btnRefresh.Click += (s, e) => RefreshPorts();
-
-            AddLabel(gbPlc, "从站", 14, 82);
-            numSlave = NewNum(48, 79, 45, 1, 247, 1);
-            AddLabel(gbPlc, "地址", 102, 82);
-            numAddr = NewNum(136, 79, 55, 0, 65535, 0);
-            AddLabel(gbPlc, "OK值", 200, 82);
-            numOk = NewNum(244, 79, 50, 0, 65535, 1);
-            AddLabel(gbPlc, "NG值", 302, 82);
-            numNg = NewNum(344, 79, 50, 0, 65535, 0);
-
-            chkWrite = new CheckBox { Text = "检测后自动写回", Location = new Point(14, 108), Size = new Size(140, 20), Checked = true };
-            btnConnect = new Button { Text = "连接PLC", Location = new Point(300, 104), Size = new Size(80, 25) };
             btnConnect.Click += BtnConnect_Click;
-            lblPlcStatus = new Label { Text = "未连接", Location = new Point(388, 108), Size = new Size(90, 17), ForeColor = Color.Gray };
-
-            gbPlc.Controls.AddRange(new Control[]
-            {
-                cbTrans, txtIp, numTcpPort,
-                cbPort, cbBaud, btnRefresh,
-                numSlave, numAddr, numOk, numNg,
-                chkWrite, btnConnect, lblPlcStatus
-            });
-
-            pnlTop.Controls.Add(gbImage);
-            pnlTop.Controls.Add(gbPlc);
-
-            // ---------- 结果表格 ----------
-            dgv = new DataGridView
-            {
-                Dock = DockStyle.Fill,
-                ReadOnly = true,
-                AllowUserToAddRows = false,
-                RowHeadersVisible = false,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
-            };
-            dgv.Columns.AddRange(new DataGridViewColumn[]
-            {
-                new DataGridViewTextBoxColumn { HeaderText = "时间", Name = "colTime" },
-                new DataGridViewTextBoxColumn { HeaderText = "图片", Name = "colName" },
-                new DataGridViewTextBoxColumn { HeaderText = "目标数", Name = "colCount" },
-                new DataGridViewTextBoxColumn { HeaderText = "判定", Name = "colResult" },
-                new DataGridViewTextBoxColumn { HeaderText = "说明", Name = "colMsg" }
-            });
             dgv.CellDoubleClick += Dgv_CellDoubleClick;
-
-            var pnlBottom = new Panel { Dock = DockStyle.Bottom, Height = 30 };
-            btnHistory = new Button { Text = "加载历史记录", Location = new Point(10, 4), Size = new Size(100, 23) };
-            btnHistory.Click += BtnHistory_Click;
-            lblStatus = new Label { Text = "就绪", Location = new Point(120, 7), Size = new Size(820, 17) };
-            pnlBottom.Controls.Add(btnHistory);
-            pnlBottom.Controls.Add(lblStatus);
-
-            Controls.Add(dgv);
-            Controls.Add(pnlBottom);
-            Controls.Add(pnlTop);
-
             Load += (s, e) => RefreshPorts();
             FormClosing += VisionAutoForm_FormClosing;
-        }
-
-        private static void AddLabel(Control parent, string text, int x, int y)
-        {
-            parent.Controls.Add(new Label { Text = text, Location = new Point(x, y), AutoSize = true });
-        }
-
-        private static NumericUpDown NewNum(int x, int y, int w, int min, int max, int val)
-        {
-            return new NumericUpDown
-            {
-                Location = new Point(x, y),
-                Size = new Size(w, 23),
-                Minimum = min,
-                Maximum = max,
-                Value = val
-            };
-        }
-
-        private static NumericUpDown NewDecimal(int x, int y, int w, decimal min, decimal max, decimal val)
-        {
-            return new NumericUpDown
-            {
-                Location = new Point(x, y),
-                Size = new Size(w, 23),
-                Minimum = min,
-                Maximum = max,
-                DecimalPlaces = 2,
-                Increment = 0.05m,
-                Value = val
-            };
         }
 
         private void BrowseFolder(TextBox box)
