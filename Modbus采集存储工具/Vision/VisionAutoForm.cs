@@ -13,7 +13,8 @@ namespace ModbusCollector.Vision
 {
     /// <summary>
     /// 自动视觉检测窗体：轮询图片目录模拟相机连续拍照，
-    /// 做连通域计数与 OK/NG 判定，结果入库，并可选通过 0x06 写回 PLC。
+    /// 支持连通域计数 / 模板匹配两种检测方式，做 OK/NG 判定、结果入库，
+    /// 并可选通过 0x06 写回 PLC。
     /// </summary>
     public class VisionAutoForm : Form
     {
@@ -22,6 +23,7 @@ namespace ModbusCollector.Vision
         private VisionService _svc;
         private IModbusChannel _channel;
         private readonly object _writeLock = new object();
+        private bool _uiRunning;
 
         // 写回参数在启动/连接时快照，避免后台线程直接读 UI 控件
         private bool _writeEnabled;
@@ -36,6 +38,16 @@ namespace ModbusCollector.Vision
         private NumericUpDown numMin;
         private NumericUpDown numMax;
         private NumericUpDown numInterval;
+
+        private ComboBox cbMode;
+        private TextBox txtTemplate;
+        private Button btnTplBrowse;
+        private NumericUpDown numMatch;
+        private NumericUpDown numRoiX;
+        private NumericUpDown numRoiY;
+        private NumericUpDown numRoiW;
+        private NumericUpDown numRoiH;
+
         private Button btnStart;
         private Button btnStop;
 
@@ -68,18 +80,18 @@ namespace ModbusCollector.Vision
         {
             Text = "自动视觉检测（文件夹模拟相机）";
             StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(1000, 680);
-            MinimumSize = new Size(900, 600);
+            ClientSize = new Size(1000, 760);
+            MinimumSize = new Size(900, 640);
             Font = new Font("微软雅黑", 9F);
 
-            var pnlTop = new Panel { Dock = DockStyle.Top, Height = 150, Padding = new Padding(10, 8, 10, 4) };
+            var pnlTop = new Panel { Dock = DockStyle.Top, Height = 240, Padding = new Padding(10, 8, 10, 4) };
 
             // ---------- 左：图像参数 ----------
             var gbImage = new GroupBox
             {
                 Text = "图像轮询（模拟相机）",
                 Location = new Point(10, 8),
-                Size = new Size(470, 132)
+                Size = new Size(470, 224)
             };
 
             AddLabel(gbImage, "图片目录", 14, 24);
@@ -101,16 +113,49 @@ namespace ModbusCollector.Vision
             AddLabel(gbImage, "间隔ms", 288, 82);
             numInterval = NewNum(336, 79, 60, 200, 60000, 2000);
 
-            btnStart = new Button { Text = "开始检测", Location = new Point(78, 108), Size = new Size(90, 25) };
+            AddLabel(gbImage, "方式", 14, 111);
+            cbMode = new ComboBox
+            {
+                Location = new Point(48, 108),
+                Size = new Size(110, 23),
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+            cbMode.Items.AddRange(new object[] { "连通域计数", "模板匹配" });
+            cbMode.SelectedIndex = 0;
+            cbMode.SelectedIndexChanged += (s, e) => UpdateModeUi();
+
+            AddLabel(gbImage, "匹配度", 170, 111);
+            numMatch = NewDecimal(218, 108, 55, 0.1m, 1m, 0.6m);
+
+            AddLabel(gbImage, "模板图", 14, 141);
+            txtTemplate = new TextBox { Location = new Point(78, 138), Size = new Size(250, 23) };
+            btnTplBrowse = new Button { Text = "浏览...", Location = new Point(334, 137), Size = new Size(58, 25) };
+            btnTplBrowse.Click += (s, e) => BrowseTemplate();
+
+            AddLabel(gbImage, "ROI", 14, 169);
+            AddLabel(gbImage, "X", 64, 169);
+            numRoiX = NewNum(76, 166, 40, 0, 9999, 0);
+            AddLabel(gbImage, "Y", 120, 169);
+            numRoiY = NewNum(132, 166, 40, 0, 9999, 0);
+            AddLabel(gbImage, "W", 176, 169);
+            numRoiW = NewNum(188, 166, 40, 0, 9999, 0);
+            AddLabel(gbImage, "H", 232, 169);
+            numRoiH = NewNum(244, 166, 40, 0, 9999, 0);
+            var lblRoiHint = new Label { Text = "宽高0=整图", Location = new Point(292, 169), Size = new Size(120, 17) };
+
+            btnStart = new Button { Text = "开始检测", Location = new Point(78, 194), Size = new Size(90, 25) };
             btnStart.Click += BtnStart_Click;
-            btnStop = new Button { Text = "停止", Location = new Point(176, 108), Size = new Size(90, 25), Enabled = false };
+            btnStop = new Button { Text = "停止", Location = new Point(176, 194), Size = new Size(90, 25), Enabled = false };
             btnStop.Click += BtnStop_Click;
-            var lblHint = new Label { Text = "新图片自动处理", Location = new Point(276, 112), Size = new Size(180, 17) };
+            var lblHint = new Label { Text = "新图片自动处理", Location = new Point(276, 198), Size = new Size(180, 17) };
 
             gbImage.Controls.AddRange(new Control[]
             {
                 txtFolder, btnBrowse, txtOut, btnOutBrowse,
                 numThreshold, numMin, numMax, numInterval,
+                cbMode, numMatch,
+                txtTemplate, btnTplBrowse,
+                numRoiX, numRoiY, numRoiW, numRoiH, lblRoiHint,
                 btnStart, btnStop, lblHint
             });
 
@@ -119,7 +164,7 @@ namespace ModbusCollector.Vision
             {
                 Text = "结果写回 PLC（可选，功能码 0x06）",
                 Location = new Point(492, 8),
-                Size = new Size(488, 132)
+                Size = new Size(488, 224)
             };
 
             AddLabel(gbPlc, "方式", 14, 24);
@@ -219,6 +264,20 @@ namespace ModbusCollector.Vision
             };
         }
 
+        private static NumericUpDown NewDecimal(int x, int y, int w, decimal min, decimal max, decimal val)
+        {
+            return new NumericUpDown
+            {
+                Location = new Point(x, y),
+                Size = new Size(w, 23),
+                Minimum = min,
+                Maximum = max,
+                DecimalPlaces = 2,
+                Increment = 0.05m,
+                Value = val
+            };
+        }
+
         private void BrowseFolder(TextBox box)
         {
             using (var dlg = new FolderBrowserDialog())
@@ -226,6 +285,18 @@ namespace ModbusCollector.Vision
                 if (!string.IsNullOrEmpty(box.Text) && Directory.Exists(box.Text))
                     dlg.SelectedPath = box.Text;
                 if (dlg.ShowDialog(this) == DialogResult.OK) box.Text = dlg.SelectedPath;
+            }
+        }
+
+        private void BrowseTemplate()
+        {
+            using (var dlg = new OpenFileDialog())
+            {
+                dlg.Filter = "图片文件(*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp";
+                if (!string.IsNullOrEmpty(txtTemplate.Text) && File.Exists(txtTemplate.Text))
+                    dlg.FileName = txtTemplate.Text;
+                if (dlg.ShowDialog(this) == DialogResult.OK)
+                    txtTemplate.Text = dlg.FileName;
             }
         }
 
@@ -248,6 +319,17 @@ namespace ModbusCollector.Vision
             btnRefresh.Enabled = !tcp;
         }
 
+        /// <summary>模板匹配相关控件只在“模板匹配”模式下可用；ROI 两种模式都能用。</summary>
+        private void UpdateModeUi()
+        {
+            bool template = cbMode.SelectedIndex == 1;
+            cbMode.Enabled = !_uiRunning;
+            txtTemplate.Enabled = template && !_uiRunning;
+            btnTplBrowse.Enabled = template && !_uiRunning;
+            numMatch.Enabled = template && !_uiRunning;
+            numThreshold.Enabled = !template && !_uiRunning;
+        }
+
         // ===================== 配置持久化 =====================
 
         private void LoadSettings()
@@ -259,6 +341,14 @@ namespace ModbusCollector.Vision
             numMin.Value = Clamp(cfg.VisionMinCount, 0, 9999);
             numMax.Value = Clamp(cfg.VisionMaxCount, 0, 9999);
             numInterval.Value = Clamp(cfg.VisionIntervalMs, 200, 60000);
+
+            cbMode.SelectedIndex = cfg.VisionMode == "Template" ? 1 : 0;
+            txtTemplate.Text = cfg.VisionTemplatePath ?? "";
+            numMatch.Value = ClampDecimal((decimal)cfg.VisionMatchThreshold, 0.1m, 1m, 0.6m);
+            numRoiX.Value = Clamp(cfg.VisionRoiX, 0, 9999);
+            numRoiY.Value = Clamp(cfg.VisionRoiY, 0, 9999);
+            numRoiW.Value = Clamp(cfg.VisionRoiW, 0, 9999);
+            numRoiH.Value = Clamp(cfg.VisionRoiH, 0, 9999);
 
             chkWrite.Checked = cfg.VisionWriteEnabled;
             cbTrans.SelectedIndex = cfg.VisionTransport == "RTU" ? 1 : 0;
@@ -274,6 +364,7 @@ namespace ModbusCollector.Vision
             numNg.Value = Clamp(cfg.VisionNgValue, 0, 65535);
 
             UpdateTransportUi();
+            UpdateModeUi();
         }
 
         private void SaveSettings()
@@ -285,6 +376,14 @@ namespace ModbusCollector.Vision
             cfg.VisionMinCount = (int)numMin.Value;
             cfg.VisionMaxCount = (int)numMax.Value;
             cfg.VisionIntervalMs = (int)numInterval.Value;
+
+            cfg.VisionMode = cbMode.SelectedIndex == 1 ? "Template" : "Blob";
+            cfg.VisionTemplatePath = txtTemplate.Text.Trim();
+            cfg.VisionMatchThreshold = (double)numMatch.Value;
+            cfg.VisionRoiX = (int)numRoiX.Value;
+            cfg.VisionRoiY = (int)numRoiY.Value;
+            cfg.VisionRoiW = (int)numRoiW.Value;
+            cfg.VisionRoiH = (int)numRoiH.Value;
 
             cfg.VisionWriteEnabled = chkWrite.Checked;
             cfg.VisionTransport = cbTrans.SelectedIndex == 1 ? "RTU" : "TCP";
@@ -306,6 +405,12 @@ namespace ModbusCollector.Vision
             return v;
         }
 
+        private static decimal ClampDecimal(decimal v, decimal min, decimal max, decimal fallback)
+        {
+            if (v < min || v > max) return fallback;
+            return v;
+        }
+
         // ===================== 检测启停 =====================
 
         private void BtnStart_Click(object sender, EventArgs e)
@@ -318,6 +423,24 @@ namespace ModbusCollector.Vision
             if (numMax.Value < numMin.Value)
             {
                 MessageBox.Show("最多目标数不能小于最少目标数");
+                return;
+            }
+
+            bool template = cbMode.SelectedIndex == 1;
+            if (template)
+            {
+                if (string.IsNullOrWhiteSpace(txtTemplate.Text) || !File.Exists(txtTemplate.Text))
+                {
+                    MessageBox.Show("模板匹配模式请选择存在的模板图片");
+                    return;
+                }
+            }
+
+            int roiW = (int)numRoiW.Value;
+            int roiH = (int)numRoiH.Value;
+            if ((roiW > 0) != (roiH > 0))
+            {
+                MessageBox.Show("ROI 的宽和高必须同时大于 0；若不限制搜索区域，请把宽高都填 0");
                 return;
             }
 
@@ -335,7 +458,14 @@ namespace ModbusCollector.Vision
                     Threshold = (int)numThreshold.Value,
                     MinCount = (int)numMin.Value,
                     MaxCount = (int)numMax.Value,
-                    IntervalMs = (int)numInterval.Value
+                    IntervalMs = (int)numInterval.Value,
+                    Mode = template ? VisionMode.TemplateMatch : VisionMode.BlobCount,
+                    TemplatePath = txtTemplate.Text.Trim(),
+                    MatchThreshold = (double)numMatch.Value,
+                    RoiX = (int)numRoiX.Value,
+                    RoiY = (int)numRoiY.Value,
+                    RoiW = roiW,
+                    RoiH = roiH
                 };
 
                 _svc = new VisionService(opt);
@@ -371,6 +501,7 @@ namespace ModbusCollector.Vision
 
         private void SetRunningUi(bool running)
         {
+            _uiRunning = running;
             btnStart.Enabled = !running;
             btnStop.Enabled = running;
             txtFolder.Enabled = !running;
@@ -379,6 +510,11 @@ namespace ModbusCollector.Vision
             numMin.Enabled = !running;
             numMax.Enabled = !running;
             numInterval.Enabled = !running;
+            numRoiX.Enabled = !running;
+            numRoiY.Enabled = !running;
+            numRoiW.Enabled = !running;
+            numRoiH.Enabled = !running;
+            UpdateModeUi();
         }
 
         // ===================== PLC 连接与写回 =====================

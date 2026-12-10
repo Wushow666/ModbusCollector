@@ -8,7 +8,8 @@ obj/
 *.sln.docstates
 
 # 运行时生成的数据库与本地配置（含本机 IP/端口，不入库）
-data/
+# 注意：必须锚定仓库根目录，否则会误伤源码文件夹 Modbus采集存储工具/Data/
+/data/
 config.json
 *.db
 *.db-shm

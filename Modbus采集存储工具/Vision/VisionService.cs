@@ -18,6 +18,18 @@ namespace ModbusCollector.Vision
         public string OutputFolder;
         public int Threshold = 128;
 
+        /// <summary>检测模式：连通域计数或模板匹配。</summary>
+        public VisionMode Mode = VisionMode.BlobCount;
+
+        /// <summary>模板匹配用的模板图路径（仅 TemplateMatch 模式）。</summary>
+        public string TemplatePath;
+
+        /// <summary>模板匹配相似度阈值 0~1。</summary>
+        public double MatchThreshold = 0.6;
+
+        /// <summary>ROI 左上角 X/Y 与宽高；宽高为 0 表示整图搜索。</summary>
+        public int RoiX, RoiY, RoiW, RoiH;
+
         /// <summary>合格目标数量下限（含）。</summary>
         public int MinCount = 1;
 
@@ -49,6 +61,7 @@ namespace ModbusCollector.Vision
         private readonly HashSet<string> _processed =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        private Mat _template;
         private Thread _worker;
         private volatile bool _running;
 
@@ -70,6 +83,16 @@ namespace ModbusCollector.Vision
 
             if (!string.IsNullOrWhiteSpace(_opt.OutputFolder))
                 Directory.CreateDirectory(_opt.OutputFolder);
+
+            // 模板图在启动时只加载一次，避免每张图片都读盘
+            if (_opt.Mode == VisionMode.TemplateMatch)
+            {
+                if (string.IsNullOrWhiteSpace(_opt.TemplatePath) ||
+                    !File.Exists(_opt.TemplatePath))
+                    throw new FileNotFoundException("模板图不存在：" + _opt.TemplatePath);
+
+                _template = ImageProcessor.LoadImage(_opt.TemplatePath);
+            }
 
             _running = true;
             _worker = new Thread(Loop) { IsBackground = true };
@@ -133,7 +156,30 @@ namespace ModbusCollector.Vision
             try
                 {
                     src = ImageProcessor.LoadImage(path);
-                    VisionResult vr = ImageProcessor.Process(src, VisionMode.BlobCount, _opt.Threshold);
+
+                    VisionResult vr;
+                    if (_opt.Mode == VisionMode.TemplateMatch)
+                    {
+                        Rect roi = new Rect(_opt.RoiX, _opt.RoiY, _opt.RoiW, _opt.RoiH);
+                        Mat matched = ImageProcessor.MatchTemplate(
+                            src, _template, _opt.MatchThreshold, roi,
+                            out int matchCount, out double bestScore);
+
+                        vr = new VisionResult
+                        {
+                            Output = matched,
+                            TargetCount = matchCount,
+                            BestScore = bestScore,
+                            Message = "模板匹配：命中 " + matchCount +
+                                      " 处，最高相似度 " + bestScore.ToString("0.00")
+                        };
+                    }
+                    else
+                    {
+                        vr = ImageProcessor.Process(
+                            src, VisionMode.BlobCount, _opt.Threshold);
+                    }
+
                     annotated = vr.Output;
 
                     int count = vr.TargetCount;
@@ -196,6 +242,8 @@ namespace ModbusCollector.Vision
         public void Dispose()
         {
             Stop();
+            _template?.Dispose();
+            _template = null;
         }
     }
 }
