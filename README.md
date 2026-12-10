@@ -34,22 +34,29 @@ C# WinForms 上位机工具：后台线程按固定周期轮询 Modbus 设备，
 
 两条后台线程（采集、视觉）互不阻塞，结果经事件 + `BeginInvoke` 回 UI；视觉 OK/NG 可经 0x06 写回 PLC。读图或算法异常记为“异常”，**不**当作产品 NG 写回，避免误触发设备动作。
 
-## 三、演示与截图（建议补充）
-
-> 下面的截图位用于在简历/GitHub 展示真实运行效果。把截图放到 `docs/screenshots/` 后，取消对应图片行的注释即可；没有截图前保留文字步骤，不要放合成的假图。
+## 三、演示截图
 
 1. 主界面：TCP/RTU 连接、周期采集、实时表格与日志。
-   <!-- ![主界面](docs/screenshots/01-main.png) -->
-2. 组合查询与 CSV 导出结果（Excel 打开中文正常）。
-   <!-- ![查询导出](docs/screenshots/02-query-csv.png) -->
-3. 自动视觉检测：连通域计数 / 模板匹配两种模式、ROI 与阈值设置、标注图。
-   <!-- ![视觉检测](docs/screenshots/03-vision.png) -->
-4. 历史记录与双击回看标注图。
-   <!-- ![历史记录](docs/screenshots/04-history.png) -->
-5. Modbus Slave 监视到 0x06 写回的 OK/NG 寄存器值。
-   <!-- ![PLC写回](docs/screenshots/05-writeback.png) -->
 
-建议录一段 30~60 秒操作 GIF（开始采集 → 放入图片 → 表格出现 OK/NG → Slave 寄存器变化），放到 README 顶部，比静态截图更有说服力。
+   ![主界面](docs/01-main.png)
+
+2. 组合查询与 CSV 导出结果（Excel 打开中文正常）。
+
+   ![查询导出](docs/02.png)
+
+3. 自动视觉检测：连通域计数 / 模板匹配两种模式、ROI 与阈值设置、标注图。
+
+   ![视觉检测](docs/03-vision.png)
+
+4. 历史记录与双击回看标注图。
+
+   ![历史记录](docs/04.png)
+
+5. Modbus Slave 监视到 0x06 写回的 OK/NG 寄存器值。
+
+   ![PLC写回](docs/5.png)
+
+建议后续再录一段 30~60 秒操作 GIF（开始采集 → 放入图片 → 表格出现 OK/NG → Slave 寄存器变化），放到 README 顶部，比静态截图更有说服力。
 
 ## 四、目录结构
 
@@ -77,10 +84,14 @@ Modbus采集存储工具/
       ├─ VisionDetectForm.cs         单张图片选择、检测结果展示
       ├─ VisionService.cs            文件夹轮询、OK/NG 判定、标注图保存、事件回传
       └─ VisionAutoForm.cs           自动检测参数、PLC 写回、结果表格与历史查询
+├─ docs/                           运行截图
 └─ scripts/
    ├─ batch_template_match.py      Python 批量模板匹配脚本（离线批处理 + CSV 汇总）
+   ├─ make_test_images.ps1         生成连通域/模板匹配演示图片
    └─ requirements.txt              Python 依赖（opencv-python、numpy）
 ```
+
+> 仓库根目录的 `生成测试图片.bat` 可一键调用 `make_test_images.ps1`，生成的 `testdata/` 为本地演示数据，不纳入版本库。
 
 ## 五、编译与运行
 

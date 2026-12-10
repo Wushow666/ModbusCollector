@@ -11,6 +11,13 @@ obj/
 # 注意：必须锚定仓库根目录，否则会误伤源码文件夹 Modbus采集存储工具/Data/
 /data/
 config.json
+
+# 本地生成的视觉测试图片与标注结果
+/testdata/
+
+# 运行时导出的 CSV
+/Modbus采集_*.csv
+/match_result.csv
 *.db
 *.db-shm
 *.db-wal
