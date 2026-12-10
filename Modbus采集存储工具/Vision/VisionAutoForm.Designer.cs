@@ -1,4 +1,4 @@
-namespace ModbusCollector.Vision
+﻿namespace ModbusCollector.Vision
 {
     partial class VisionAutoForm
     {
@@ -208,7 +208,7 @@ namespace ModbusCollector.Vision
             //
             // numThreshold
             //
-            this.numThreshold.Location = new System.Drawing.Point(52, 79);
+            this.numThreshold.Location = new System.Drawing.Point(56, 79);
             this.numThreshold.Maximum = new decimal(new int[] { 255, 0, 0, 0 });
             this.numThreshold.Name = "numThreshold";
             this.numThreshold.Size = new System.Drawing.Size(50, 23);
@@ -223,7 +223,7 @@ namespace ModbusCollector.Vision
             //
             // numMin
             //
-            this.numMin.Location = new System.Drawing.Point(146, 79);
+            this.numMin.Location = new System.Drawing.Point(144, 79);
             this.numMin.Maximum = new decimal(new int[] { 9999, 0, 0, 0 });
             this.numMin.Name = "numMin";
             this.numMin.Size = new System.Drawing.Size(45, 23);
@@ -232,13 +232,13 @@ namespace ModbusCollector.Vision
             // lblMax
             //
             this.lblMax.AutoSize = true;
-            this.lblMax.Location = new System.Drawing.Point(200, 82);
+            this.lblMax.Location = new System.Drawing.Point(196, 82);
             this.lblMax.Name = "lblMax";
             this.lblMax.Text = "最多";
             //
             // numMax
             //
-            this.numMax.Location = new System.Drawing.Point(234, 79);
+            this.numMax.Location = new System.Drawing.Point(228, 79);
             this.numMax.Maximum = new decimal(new int[] { 9999, 0, 0, 0 });
             this.numMax.Name = "numMax";
             this.numMax.Size = new System.Drawing.Size(45, 23);
@@ -247,13 +247,13 @@ namespace ModbusCollector.Vision
             // lblInterval
             //
             this.lblInterval.AutoSize = true;
-            this.lblInterval.Location = new System.Drawing.Point(288, 82);
+            this.lblInterval.Location = new System.Drawing.Point(280, 82);
             this.lblInterval.Name = "lblInterval";
             this.lblInterval.Text = "间隔ms";
             //
             // numInterval
             //
-            this.numInterval.Location = new System.Drawing.Point(336, 79);
+            this.numInterval.Location = new System.Drawing.Point(332, 79);
             this.numInterval.Maximum = new decimal(new int[] { 60000, 0, 0, 0 });
             this.numInterval.Minimum = new decimal(new int[] { 200, 0, 0, 0 });
             this.numInterval.Name = "numInterval";
@@ -271,7 +271,7 @@ namespace ModbusCollector.Vision
             //
             this.cbMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cbMode.Items.AddRange(new object[] { "连通域计数", "模板匹配" });
-            this.cbMode.Location = new System.Drawing.Point(48, 108);
+            this.cbMode.Location = new System.Drawing.Point(50, 108);
             this.cbMode.Name = "cbMode";
             this.cbMode.SelectedIndex = 0;
             this.cbMode.Size = new System.Drawing.Size(110, 23);
@@ -279,7 +279,7 @@ namespace ModbusCollector.Vision
             // lblMatch
             //
             this.lblMatch.AutoSize = true;
-            this.lblMatch.Location = new System.Drawing.Point(170, 111);
+            this.lblMatch.Location = new System.Drawing.Point(166, 111);
             this.lblMatch.Name = "lblMatch";
             this.lblMatch.Text = "匹配度";
             //
@@ -287,7 +287,7 @@ namespace ModbusCollector.Vision
             //
             this.numMatch.DecimalPlaces = 2;
             this.numMatch.Increment = new decimal(new int[] { 5, 0, 0, 131072 });
-            this.numMatch.Location = new System.Drawing.Point(218, 108);
+            this.numMatch.Location = new System.Drawing.Point(210, 108);
             this.numMatch.Maximum = new decimal(new int[] { 1, 0, 0, 0 });
             this.numMatch.Minimum = new decimal(new int[] { 1, 0, 0, 65536 });
             this.numMatch.Name = "numMatch";
@@ -325,63 +325,63 @@ namespace ModbusCollector.Vision
             // lblRoiX
             //
             this.lblRoiX.AutoSize = true;
-            this.lblRoiX.Location = new System.Drawing.Point(64, 169);
+            this.lblRoiX.Location = new System.Drawing.Point(52, 169);
             this.lblRoiX.Name = "lblRoiX";
             this.lblRoiX.Text = "X";
             //
             // numRoiX
             //
-            this.numRoiX.Location = new System.Drawing.Point(76, 166);
+            this.numRoiX.Location = new System.Drawing.Point(68, 166);
             this.numRoiX.Maximum = new decimal(new int[] { 9999, 0, 0, 0 });
             this.numRoiX.Name = "numRoiX";
-            this.numRoiX.Size = new System.Drawing.Size(40, 23);
+            this.numRoiX.Size = new System.Drawing.Size(42, 23);
             //
             // lblRoiY
             //
             this.lblRoiY.AutoSize = true;
-            this.lblRoiY.Location = new System.Drawing.Point(120, 169);
+            this.lblRoiY.Location = new System.Drawing.Point(118, 169);
             this.lblRoiY.Name = "lblRoiY";
             this.lblRoiY.Text = "Y";
             //
             // numRoiY
             //
-            this.numRoiY.Location = new System.Drawing.Point(132, 166);
+            this.numRoiY.Location = new System.Drawing.Point(134, 166);
             this.numRoiY.Maximum = new decimal(new int[] { 9999, 0, 0, 0 });
             this.numRoiY.Name = "numRoiY";
-            this.numRoiY.Size = new System.Drawing.Size(40, 23);
+            this.numRoiY.Size = new System.Drawing.Size(42, 23);
             //
             // lblRoiW
             //
             this.lblRoiW.AutoSize = true;
-            this.lblRoiW.Location = new System.Drawing.Point(176, 169);
+            this.lblRoiW.Location = new System.Drawing.Point(184, 169);
             this.lblRoiW.Name = "lblRoiW";
             this.lblRoiW.Text = "W";
             //
             // numRoiW
             //
-            this.numRoiW.Location = new System.Drawing.Point(188, 166);
+            this.numRoiW.Location = new System.Drawing.Point(200, 166);
             this.numRoiW.Maximum = new decimal(new int[] { 9999, 0, 0, 0 });
             this.numRoiW.Name = "numRoiW";
-            this.numRoiW.Size = new System.Drawing.Size(40, 23);
+            this.numRoiW.Size = new System.Drawing.Size(42, 23);
             //
             // lblRoiH
             //
             this.lblRoiH.AutoSize = true;
-            this.lblRoiH.Location = new System.Drawing.Point(232, 169);
+            this.lblRoiH.Location = new System.Drawing.Point(250, 169);
             this.lblRoiH.Name = "lblRoiH";
             this.lblRoiH.Text = "H";
             //
             // numRoiH
             //
-            this.numRoiH.Location = new System.Drawing.Point(244, 166);
+            this.numRoiH.Location = new System.Drawing.Point(266, 166);
             this.numRoiH.Maximum = new decimal(new int[] { 9999, 0, 0, 0 });
             this.numRoiH.Name = "numRoiH";
-            this.numRoiH.Size = new System.Drawing.Size(40, 23);
+            this.numRoiH.Size = new System.Drawing.Size(42, 23);
             //
             // lblRoiHint
             //
             this.lblRoiHint.AutoSize = true;
-            this.lblRoiHint.Location = new System.Drawing.Point(292, 169);
+            this.lblRoiHint.Location = new System.Drawing.Point(316, 169);
             this.lblRoiHint.Name = "lblRoiHint";
             this.lblRoiHint.Size = new System.Drawing.Size(72, 17);
             this.lblRoiHint.Text = "宽高0=整图";
@@ -512,14 +512,14 @@ namespace ModbusCollector.Vision
             //
             this.cbBaud.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cbBaud.Items.AddRange(new object[] { "9600", "19200", "38400", "57600", "115200" });
-            this.cbBaud.Location = new System.Drawing.Point(188, 49);
+            this.cbBaud.Location = new System.Drawing.Point(196, 49);
             this.cbBaud.Name = "cbBaud";
             this.cbBaud.SelectedItem = "9600";
             this.cbBaud.Size = new System.Drawing.Size(70, 23);
             //
             // btnRefresh
             //
-            this.btnRefresh.Location = new System.Drawing.Point(266, 48);
+            this.btnRefresh.Location = new System.Drawing.Point(274, 48);
             this.btnRefresh.Name = "btnRefresh";
             this.btnRefresh.Size = new System.Drawing.Size(50, 25);
             this.btnRefresh.Text = "刷新";
