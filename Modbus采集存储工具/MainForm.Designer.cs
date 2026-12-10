@@ -16,6 +16,7 @@ namespace ModbusCollector
         private void InitializeComponent()
         {
             this.pnlTop = new System.Windows.Forms.Panel();
+            this.btnAutoVision = new System.Windows.Forms.Button();
             this.btnVision = new System.Windows.Forms.Button();
             this.btnStop = new System.Windows.Forms.Button();
             this.btnStart = new System.Windows.Forms.Button();
@@ -73,6 +74,7 @@ namespace ModbusCollector
             //
             // pnlTop
             //
+            this.pnlTop.Controls.Add(this.btnAutoVision);
             this.pnlTop.Controls.Add(this.btnVision);
             this.pnlTop.Controls.Add(this.btnStop);
             this.pnlTop.Controls.Add(this.btnStart);
@@ -101,6 +103,16 @@ namespace ModbusCollector
             this.pnlTop.Padding = new System.Windows.Forms.Padding(12, 10, 12, 4);
             this.pnlTop.Size = new System.Drawing.Size(980, 104);
             this.pnlTop.TabIndex = 0;
+            //
+            // btnAutoVision
+            //
+            this.btnAutoVision.Location = new System.Drawing.Point(852, 44);
+            this.btnAutoVision.Name = "btnAutoVision";
+            this.btnAutoVision.Size = new System.Drawing.Size(90, 25);
+            this.btnAutoVision.TabIndex = 22;
+            this.btnAutoVision.Text = "自动检测";
+            this.btnAutoVision.UseVisualStyleBackColor = true;
+            this.btnAutoVision.Click += new System.EventHandler(this.btnAutoVision_Click);
             //
             // btnVision
             //
@@ -558,6 +570,7 @@ namespace ModbusCollector
         private System.Windows.Forms.Button btnStart;
         private System.Windows.Forms.Button btnStop;
         private System.Windows.Forms.Button btnVision;
+        private System.Windows.Forms.Button btnAutoVision;
         private System.Windows.Forms.Panel pnlQuery;
         private System.Windows.Forms.Label lblQStart;
         private System.Windows.Forms.DateTimePicker dtpStart;

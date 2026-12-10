@@ -54,6 +54,9 @@ namespace ModbusCollector.Core
         public byte[] BuildReadRequest(byte slave, ushort startAddr, ushort count)
             => ModbusCrc.BuildReadHoldingRegisters(slave, startAddr, count);
 
+        public byte[] BuildWriteSingleRequest(byte slave, ushort addr, ushort value)
+            => ModbusCrc.BuildWriteSingleRegister(slave, addr, value);
+
         public List<int> ParseReadResponse(byte[] frame, byte slave, ushort count, out string error)
             => ModbusCrc.ParseReadResponse(frame, slave, count, out error);
 

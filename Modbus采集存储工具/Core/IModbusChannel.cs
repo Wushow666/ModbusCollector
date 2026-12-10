@@ -19,6 +19,9 @@ namespace ModbusCollector.Core
 
         byte[] BuildReadRequest(byte slave, ushort startAddr, ushort count);
 
+        /// <summary>构造功能码 0x06 写单个保持寄存器请求帧（用于把 OK/NG 结果写回 PLC）。</summary>
+        byte[] BuildWriteSingleRequest(byte slave, ushort addr, ushort value);
+
         List<int> ParseReadResponse(byte[] frame, byte slave, ushort count, out string error);
     }
 }

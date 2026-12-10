@@ -112,6 +112,28 @@ namespace ModbusCollector.Core
             return frame;
         }
 
+        public byte[] BuildWriteSingleRequest(byte unitId, ushort addr, ushort value)
+        {
+            ushort tx = ++_transactionId;
+
+            // MBAP 头 7 字节 + PDU(功能码06 + 地址2 + 值2) 5 字节 = 12 字节
+            byte[] frame = new byte[12];
+            frame[0] = (byte)(tx >> 8);
+            frame[1] = (byte)(tx & 0xFF);
+            frame[2] = 0;
+            frame[3] = 0;
+            frame[4] = 0;
+            frame[5] = 6; // 长度 = 单元标识(1) + PDU(5)
+            frame[6] = unitId;
+
+            frame[7] = 0x06;
+            frame[8] = (byte)(addr >> 8);
+            frame[9] = (byte)(addr & 0xFF);
+            frame[10] = (byte)(value >> 8);
+            frame[11] = (byte)(value & 0xFF);
+            return frame;
+        }
+
         public List<int> ParseReadResponse(byte[] frame, byte unitId, ushort count, out string error)
         {
             error = "";

@@ -46,6 +46,30 @@ namespace ModbusCollector.Core
             return frame;
         }
 
+        /// <summary>
+        /// 构造 0x06 写单个保持寄存器请求：
+        /// 从站地址 + 功能码06 + 寄存器地址(2) + 写入值(2) + CRC(2)，共 8 字节。
+        /// </summary>
+        public static byte[] BuildWriteSingleRegister(byte slave, ushort addr, ushort value)
+        {
+            byte[] body = new byte[6]
+            {
+                slave,
+                0x06,
+                (byte)(addr >> 8),
+                (byte)(addr & 0xFF),
+                (byte)(value >> 8),
+                (byte)(value & 0xFF)
+            };
+
+            byte[] frame = new byte[8];
+            System.Array.Copy(body, 0, frame, 0, 6);
+            ushort crc = CalcCRC16(body, 6);
+            frame[6] = (byte)(crc & 0xFF);
+            frame[7] = (byte)(crc >> 8);
+            return frame;
+        }
+
         public static List<int> ParseReadResponse(byte[] frame, byte slave, ushort count, out string error)
         {
             error = "";

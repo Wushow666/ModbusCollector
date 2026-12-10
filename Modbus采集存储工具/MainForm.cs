@@ -92,18 +92,18 @@ namespace ModbusCollector
 
         private void SaveConfig()
         {
-            ConfigStore.Save(new AppConfig
-            {
-                Transport = cbTransport.SelectedIndex == 1 ? "TCP" : "RTU",
-                PortName = cbPort.SelectedItem == null ? "" : cbPort.SelectedItem.ToString(),
-                BaudRate = int.Parse(cbBaud.SelectedItem.ToString()),
-                IpAddress = txtIp.Text.Trim(),
-                TcpPort = (int)numTcpPort.Value,
-                SlaveAddr = (int)numSlave.Value,
-                StartAddr = (int)numStart.Value,
-                Count = (int)numCount.Value,
-                PeriodMs = (int)numPeriod.Value
-            });
+            // 先读旧配置，只更新采集相关字段，保留视觉检测/写回配置
+            AppConfig cfg = ConfigStore.Load();
+            cfg.Transport = cbTransport.SelectedIndex == 1 ? "TCP" : "RTU";
+            cfg.PortName = cbPort.SelectedItem == null ? "" : cbPort.SelectedItem.ToString();
+            cfg.BaudRate = int.Parse(cbBaud.SelectedItem.ToString());
+            cfg.IpAddress = txtIp.Text.Trim();
+            cfg.TcpPort = (int)numTcpPort.Value;
+            cfg.SlaveAddr = (int)numSlave.Value;
+            cfg.StartAddr = (int)numStart.Value;
+            cfg.Count = (int)numCount.Value;
+            cfg.PeriodMs = (int)numPeriod.Value;
+            ConfigStore.Save(cfg);
         }
 
         private void RefreshPorts()
@@ -334,6 +334,12 @@ namespace ModbusCollector
         private void btnVision_Click(object sender, EventArgs e)
         {
             using (var f = new VisionDetectForm()) f.ShowDialog(this);
+        }
+
+        private void btnAutoVision_Click(object sender, EventArgs e)
+        {
+            // 复用主窗体的数据库路径，视觉记录与采集记录在同一个 SQLite 库
+            using (var f = new VisionAutoForm(_dbPath)) f.ShowDialog(this);
         }
 
         // ===================== 退出清理 =====================
